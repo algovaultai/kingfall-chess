@@ -15,8 +15,7 @@ No sign up, no install, no server to pay for.
 
 **[▶ Play the live demo](https://algovaultai.github.io/kingfall-chess/)**
 
-<!-- Record a 5 to 10 second GIF of a capture animation and put it here. It is the most important thing in this README. -->
-![Kingfall capture battle](docs/screenshot.png)
+![Kingfall capture battle animation](docs/demo.gif)
 
 </div>
 
