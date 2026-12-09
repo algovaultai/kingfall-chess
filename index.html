@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Kingfall: Cinematic 3D Chess Game | Play Free Online in Your Browser</title>
+    <meta name="description" content="Kingfall is a free, open source 3D chess game where every capture is a cinematic battle. Play against the computer or challenge a friend online with a game ID. No sign up." />
+    <meta name="keywords" content="3d chess, chess game, online chess, play chess with friends, chess vs computer, browser chess, threejs chess, multiplayer chess, battle chess style, open source chess" />
+    <meta name="author" content="Sreeraj KS" />
+    <meta name="theme-color" content="#0d0f14" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://algovaultai.github.io/kingfall-chess/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kingfall" />
+    <meta property="og:title" content="Kingfall: Cinematic 3D Chess. Every Capture Is a Battle" />
+    <meta property="og:description" content="Free 3D chess in your browser with animated capture battles. Play vs AI or online with a friend using a game ID." />
+    <meta property="og:url" content="https://algovaultai.github.io/kingfall-chess/" />
+    <meta property="og:image" content="https://algovaultai.github.io/kingfall-chess/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kingfall: Cinematic 3D Chess" />
+    <meta name="twitter:description" content="Every capture is a battle. Play vs AI or online with a game ID. Free and open source." />
+    <meta name="twitter:image" content="https://algovaultai.github.io/kingfall-chess/og.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="menu" class="panel">
+      <h1>KINGFALL</h1>
+      <p class="tag">Cinematic 3D chess. Every capture is a battle.</p>
+
+      <div class="cards">
+        <div class="card">
+          <h2>Play vs Computer</h2>
+          <label>Difficulty
+            <select id="difficulty">
+              <option value="1">Easy</option>
+              <option value="2" selected>Medium</option>
+              <option value="3">Hard</option>
+              <option value="4">Grandmaster</option>
+            </select>
+          </label>
+          <label>Play as
+            <select id="color">
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+          <button id="btn-ai" class="primary">Start battle</button>
+        </div>
+
+        <div class="card">
+          <h2>Play Online</h2>
+          <button id="btn-host" class="primary">Create game</button>
+          <div class="row">
+            <input id="join-code" placeholder="Enter game ID" maxlength="8" autocomplete="off" />
+            <button id="btn-join">Join</button>
+          </div>
+          <p id="online-status" class="muted"></p>
+        </div>
+      </div>
+
+      <div class="settings">
+        <label>Animations
+          <select id="anim">
+            <option value="cinematic">Cinematic</option>
+            <option value="quick">Quick</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="sound" checked /> Sound</label>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div id="status"></div>
+        <div id="gameid" class="hidden"></div>
+      </div>
+      <div class="hud-buttons">
+        <button id="btn-anim" title="Animation mode">Cinematic</button>
+        <button id="btn-undo">Undo</button>
+        <button id="btn-resign">Resign</button>
+        <button id="btn-menu">Menu</button>
+      </div>
+    </div>
+
+    <div id="banner" class="hidden">
+      <h2 id="banner-title"></h2>
+      <p id="banner-sub"></p>
+      <div class="row">
+        <button id="btn-again" class="primary">Play again</button>
+        <button id="btn-banner-menu">Menu</button>
+      </div>
+    </div>
+
+    <div id="promo" class="hidden">
+      <p>Promote to</p>
+      <div class="row">
+        <button data-p="q">Queen</button>
+        <button data-p="r">Rook</button>
+        <button data-p="b">Bishop</button>
+        <button data-p="n">Knight</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
