@@ -67,7 +67,8 @@ export class Director {
       const side = new THREE.Vector3(dir.z, 0, -dir.x);
       const toCam = this.b.camera.position.clone().sub(mid).setY(0);
       if (toCam.dot(side) < 0) side.negate();
-      const camPos = mid.clone().add(side.multiplyScalar(3)).add(dir.clone().multiplyScalar(-1.2)).setY(2);
+      const k = this.b.closeScale;
+      const camPos = mid.clone().add(side.multiplyScalar(3 * k)).add(dir.clone().multiplyScalar(-1.2 * k)).setY(2 * Math.sqrt(k));
       await this.camTo(camPos, mid.clone().setY(0.45), 650);
     }
 
@@ -141,16 +142,65 @@ export class Director {
     this.setFlash(king, 0x000000, 0);
   }
 
+  /**
+   * Finds a free neighbouring square for the king to fall into, so it never
+   * falls through another piece. Straight neighbours first, then diagonals.
+   * Returns a world-space direction, or null when the king is boxed in.
+   */
+  private fallDirection(square: string): THREE.Vector3 | null {
+    const f = square.charCodeAt(0) - 97;
+    const r = parseInt(square[1], 10);
+    const options: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    // Prefer falling sideways so the camera sees it clearly.
+    for (const [df, dr] of options) {
+      const nf = f + df;
+      const nr = r + dr;
+      if (nf < 0 || nf > 7 || nr < 1 || nr > 8) continue;
+      const sq = String.fromCharCode(97 + nf) + nr;
+      if (this.b.pieces.has(sq)) continue;
+      // Board files grow along +x, ranks grow along -z.
+      return new THREE.Vector3(df, 0, -dr).normalize();
+    }
+    return null;
+  }
+
+  /** Tips the king over toward a free square, pivoting so its base never sinks into the board. */
+  private async topple(king: THREE.Group, kp: THREE.Vector3, ms: number) {
+    const dir = this.fallDirection(king.userData.square as string);
+    if (!dir) {
+      // Boxed in: the king sinks into the board instead of falling through a neighbour.
+      const s0 = king.scale.x;
+      await tween(ms, (t) => {
+        king.position.y = -1.3 * t;
+        king.scale.setScalar(s0 * (1 - 0.25 * t));
+      }, ease.in);
+      return;
+    }
+    const baseQ = king.quaternion.clone();
+    const axis = new THREE.Vector3(dir.z, 0, -dir.x).normalize(); // rotating about this tips the top toward dir
+    const q = new THREE.Quaternion();
+    await tween(ms, (t) => {
+      const ang = (Math.PI / 2) * t;
+      q.setFromAxisAngle(axis, ang);
+      king.quaternion.copy(q).multiply(baseQ);
+      // Lift as it tips so the base rim rests on the board when flat.
+      const s = Math.sin(ang);
+      king.position.set(kp.x + dir.x * s * 0.15, 0.4 * s, kp.z + dir.z * s * 0.15);
+    }, ease.in);
+    // A small bounce when it lands.
+    await tween(ms * 0.3, (t) => {
+      king.position.y = 0.4 + Math.sin(Math.PI * t) * 0.06;
+    }, ease.out);
+    king.position.y = 0.4;
+  }
+
   /** The finale: the king pulses, the camera circles, the king falls, the winners celebrate. */
   async checkmate(king: THREE.Group, winner: PieceColor) {
     sfx.mate();
     const kp = king.position.clone();
-    const ry = king.rotation.y;
-    const tilt = Math.random() < 0.5 ? 1 : -1;
 
     if (this.mode === 'off') {
-      king.rotation.set(0, ry, tilt * (Math.PI / 2));
-      king.position.y = 0.32;
+      await this.topple(king, kp, 0);
       return;
     }
 
@@ -170,8 +220,8 @@ export class Director {
       const target = new THREE.Vector3(kp.x, 0.5, kp.z);
       orbit = tween(3200, (t) => {
         const a = start + t * Math.PI * 1.25;
-        const r = 4.2 - 1.2 * t;
-        const orbitPos = new THREE.Vector3(kp.x + Math.sin(a) * r, 2.6 - 0.8 * t, kp.z + Math.cos(a) * r);
+        const r = (4.2 - 1.2 * t) * this.b.closeScale;
+        const orbitPos = new THREE.Vector3(kp.x + Math.sin(a) * r, (2.6 - 0.8 * t) * Math.sqrt(this.b.closeScale), kp.z + Math.cos(a) * r);
         const blend = ease.inOut(Math.min(1, t * 4));
         this.b.camera.position.lerpVectors(p0, orbitPos, blend);
         this.b.controls.target.lerpVectors(t0, target, blend);
@@ -180,11 +230,8 @@ export class Director {
     }
 
     // The king falls
-    await tween(cine ? 900 : 450, (t) => {
-      king.rotation.set(0, ry, tilt * (Math.PI / 2) * t);
-      king.position.y = 0.32 * t + Math.sin(Math.PI * t) * 0.25;
-    }, ease.in);
     this.setFlash(king, 0x000000, 0);
+    await this.topple(king, kp, cine ? 900 : 450);
     this.b.shakeAmount = cine ? 0.3 : 0.12;
     this.b.burst(kp.clone().setY(0.4), 0xffd166, 120);
     sfx.capture();

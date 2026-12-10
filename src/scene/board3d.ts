@@ -26,6 +26,10 @@ export class Board3D {
   /** While true, the camera is driven by animations instead of orbit controls. */
   cinematic = false;
   shakeAmount = 0;
+  /** Which side the player looks from. */
+  side: 'w' | 'b' = 'w';
+  /** Touch screens get a lighter renderer. */
+  readonly mobile = window.matchMedia('(pointer: coarse)').matches;
 
   private squares: THREE.Mesh[] = [];
   private markerGroup = new THREE.Group();
@@ -53,7 +57,7 @@ export class Board3D {
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -65,15 +69,15 @@ export class Board3D {
     this.scene.fog = new THREE.Fog(0x0d0f14, 18, 40);
 
     this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    this.camera.position.set(0, 9, 9);
+    this.applyLens();
+    this.camera.position.copy(this.homeCam('w'));
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, 0);
     this.controls.enableDamping = true;
     this.controls.enablePan = false;
     this.controls.maxPolarAngle = Math.PI * 0.45;
-    this.controls.minDistance = 6;
-    this.controls.maxDistance = 20;
+    this.applyLens();
 
     this.buildLights();
     this.buildBoard();
@@ -100,7 +104,7 @@ export class Board3D {
     const key = new THREE.DirectionalLight(0xfff1dc, 2.2);
     key.position.set(5, 10, 4);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(this.mobile ? 1024 : 2048, this.mobile ? 1024 : 2048);
     const cam = key.shadow.camera as THREE.OrthographicCamera;
     cam.left = -7;
     cam.right = 7;
@@ -152,9 +156,50 @@ export class Board3D {
   }
 
   private resize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
-    this.camera.updateProjectionMatrix();
+    this.applyLens();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (!this.cinematic) {
+      this.camera.position.copy(this.homeCam(this.side));
+      this.controls.target.set(0, 0, 0);
+    }
+  }
+
+  private get portrait() {
+    return window.innerWidth / window.innerHeight < 0.9;
+  }
+
+  /** Wider lens on tall screens, plus zoom limits that suit the screen. */
+  private applyLens() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.fov = this.portrait ? 52 : 45;
+    this.camera.updateProjectionMatrix();
+    if (!this.controls) return;
+    const d = this.fitDistance();
+    this.controls.minDistance = Math.min(6, d * 0.55);
+    this.controls.maxDistance = Math.max(20, d * 1.5);
+  }
+
+  private halfFovX() {
+    const v = THREE.MathUtils.degToRad(this.camera.fov) / 2;
+    return Math.atan(Math.tan(v) * this.camera.aspect);
+  }
+
+  /** Distance at which the whole board fits the screen width. */
+  private fitDistance() {
+    return Math.max(12.7, 5.3 / Math.tan(this.halfFovX()));
+  }
+
+  /** How much to pull close-up camera shots back on narrow screens. */
+  get closeScale() {
+    return THREE.MathUtils.clamp(0.4 / Math.tan(this.halfFovX()), 1, 2.2);
+  }
+
+  /** Default camera spot for a side, fitted to the current screen. */
+  homeCam(side: 'w' | 'b' = this.side) {
+    const polar = this.portrait ? 0.42 : Math.PI / 4;
+    const d = this.fitDistance();
+    const z = Math.sin(polar) * d * (side === 'w' ? 1 : -1);
+    return new THREE.Vector3(0, Math.cos(polar) * d, z);
   }
 
   private pick(x: number, y: number): string | null {

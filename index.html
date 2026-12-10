@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <title>Kingfall: Cinematic 3D Chess Game | Play Free Online in Your Browser</title>
     <meta name="description" content="Kingfall is a free, open source 3D chess game where every capture is a cinematic battle. Play against the computer or challenge a friend online with a game ID. No sign up." />
     <meta name="keywords" content="3d chess, chess game, online chess, play chess with friends, chess vs computer, browser chess, threejs chess, multiplayer chess, battle chess style, open source chess" />
@@ -53,6 +53,7 @@
 
         <div class="card">
           <h2>Play Online</h2>
+          <input id="player-name" placeholder="Your name" maxlength="16" autocomplete="off" />
           <button id="btn-host" class="primary">Create game</button>
           <div class="row">
             <input id="join-code" placeholder="Enter game ID" maxlength="8" autocomplete="off" />
@@ -77,7 +78,7 @@
     <div id="hud" class="hidden">
       <div class="hud-left">
         <div id="status"></div>
-        <div id="gameid" class="hidden"></div>
+        <div id="players" class="hidden"></div>
       </div>
       <div class="hud-buttons">
         <button id="btn-anim" title="Animation mode">Cinematic</button>
@@ -94,6 +95,40 @@
         <button id="btn-again" class="primary">Play again</button>
         <button id="btn-banner-menu">Menu</button>
       </div>
+    </div>
+
+    <div id="lobby" class="overlay hidden">
+      <div class="modal">
+        <div class="pulse-ring"><span>♚</span></div>
+        <h2 id="lobby-title">Creating game</h2>
+        <p id="lobby-sub" class="muted">One moment...</p>
+        <div id="lobby-code" class="code">&nbsp;</div>
+        <div id="lobby-share" class="row">
+          <button id="btn-copy-code">Copy ID</button>
+          <button id="btn-copy-link" class="primary">Copy invite link</button>
+        </div>
+        <div class="dots"><i></i><i></i><i></i></div>
+        <button id="btn-lobby-cancel" class="ghost">Cancel</button>
+      </div>
+    </div>
+
+    <div id="versus" class="overlay hidden">
+      <div class="vs-wrap">
+        <div class="player-card from-left">
+          <div class="avatar white">♔</div>
+          <div class="pname" id="vs-white">White</div>
+          <div class="pside">White</div>
+          <div class="ptag" id="vs-white-tag"></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="player-card from-right">
+          <div class="avatar black">♚</div>
+          <div class="pname" id="vs-black">Black</div>
+          <div class="pside">Black</div>
+          <div class="ptag" id="vs-black-tag"></div>
+        </div>
+      </div>
+      <div id="vs-count" class="countdown"></div>
     </div>
 
     <div id="promo" class="hidden">
