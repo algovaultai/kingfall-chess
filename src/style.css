@@ -18,7 +18,9 @@ html, body {
   font-family: 'Outfit', system-ui, sans-serif;
 }
 
-#app, #app canvas { position: fixed; inset: 0; display: block; }
+#app, #app canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+input { -webkit-user-select: text; user-select: text; font-size: 16px; }
 
 .hidden { display: none !important; }
 
@@ -56,6 +58,7 @@ select option { background: #151821; }
   text-align: center;
   width: min(720px, calc(100vw - 24px));
   max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   overflow: auto;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
 }
@@ -127,3 +130,199 @@ h1 {
 #banner p { color: var(--muted); }
 
 #promo { width: min(440px, calc(100vw - 24px)); }
+
+/* Online lobby and match intro */
+.card input#player-name { width: 100%; }
+button.ghost { background: transparent; border: none; color: var(--muted); }
+button.ghost:hover { color: var(--ink); background: transparent; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 7, 10, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 20;
+  animation: fadeIn 0.25s ease;
+}
+.modal {
+  width: min(420px, calc(100vw - 24px));
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 30px 26px 18px;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  animation: popIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.modal h2 { font-family: 'Cinzel', serif; margin: 14px 0 4px; letter-spacing: 0.04em; }
+.modal .row { margin-top: 14px; }
+.code {
+  margin: 16px auto 4px;
+  font-family: 'Cinzel', serif;
+  font-size: 40px;
+  letter-spacing: 0.18em;
+  color: var(--gold-2);
+  padding: 10px 18px;
+  border: 1px dashed rgba(224, 180, 90, 0.4);
+  border-radius: 14px;
+  display: inline-block;
+  min-width: 220px;
+}
+.code:empty, .code.hidden-code { display: none; }
+
+.pulse-ring {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  color: var(--gold-2);
+  background: radial-gradient(circle, rgba(224, 180, 90, 0.25), transparent 70%);
+  position: relative;
+}
+.pulse-ring::before, .pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(224, 180, 90, 0.6);
+  animation: ring 1.8s ease-out infinite;
+}
+.pulse-ring::after { animation-delay: 0.9s; }
+.modal.success .pulse-ring { color: #7ee2a8; }
+.modal.success .pulse-ring::before, .modal.success .pulse-ring::after { border-color: rgba(126, 226, 168, 0.7); }
+.modal.error .pulse-ring { color: #ff7a7a; }
+.modal.error .pulse-ring::before, .modal.error .pulse-ring::after { animation: none; border-color: rgba(255, 122, 122, 0.5); }
+
+.dots { display: flex; gap: 6px; justify-content: center; margin: 16px 0 6px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: bounce 1.2s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+.modal.error .dots, .modal.success .dots { display: none; }
+
+#players {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#players .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255, 255, 255, 0.4); }
+#players .dot.w { background: #f1e6d0; }
+#players .dot.b { background: #24242c; }
+#players .live { width: 7px; height: 7px; border-radius: 50%; background: #5dd39e; box-shadow: 0 0 8px #5dd39e; }
+#players .muted-sm { color: var(--muted); }
+
+#versus { flex-direction: column; gap: 26px; background: rgba(6, 7, 10, 0.78); }
+.vs-wrap { display: flex; align-items: center; gap: clamp(14px, 4vw, 48px); }
+.player-card {
+  width: clamp(130px, 28vw, 220px);
+  padding: 26px 16px;
+  border-radius: 20px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.player-card.from-left { animation: slideL 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.player-card.from-right { animation: slideR 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.avatar {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  border: 2px solid var(--gold);
+}
+.avatar.white { background: #f1e6d0; color: #2a1b12; }
+.avatar.black { background: #1c1c22; color: #e9e6df; }
+.pname { font-family: 'Cinzel', serif; font-size: clamp(16px, 3vw, 22px); font-weight: 600; word-break: break-word; }
+.pside { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.ptag { margin-top: 10px; font-size: 12px; color: #1b1408; background: var(--gold); border-radius: 99px; padding: 2px 10px; display: inline-block; }
+.ptag { min-height: 20px; }
+.ptag:empty { visibility: hidden; }
+.vs {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(34px, 7vw, 64px);
+  font-weight: 800;
+  background: linear-gradient(180deg, #fff3d4, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: popIn 0.5s 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.countdown {
+  font-family: 'Cinzel', serif;
+  font-size: 54px;
+  color: var(--gold-2);
+  min-height: 70px;
+}
+.countdown.tick { animation: tick 0.9s ease-out; }
+#versus.leaving { animation: fadeOut 0.45s ease forwards; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; transform: scale(1.04); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes ring { from { transform: scale(0.9); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-6px); opacity: 1; } }
+@keyframes slideL { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: none; } }
+@keyframes tick { from { transform: scale(1.8); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+
+/* Phones */
+@media (max-width: 560px) {
+  .panel { padding: 22px 16px; border-radius: 18px; }
+  .tag { margin-bottom: 16px; }
+  .card { padding: 14px; gap: 10px; }
+  #hud { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; }
+  .hud-buttons {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 8px;
+  }
+  .hud-buttons button { padding: 12px 6px; font-size: 15px; border-radius: 12px; min-height: 46px; }
+  #status { font-size: 15px; padding: 9px 12px; }
+  #players { font-size: 13px; flex-wrap: wrap; }
+  .code { font-size: 32px; min-width: 0; }
+  .modal { padding: 24px 18px 14px; }
+  .modal .row button { flex: 1; }
+  .countdown { font-size: 44px; }
+  #promo .row button { flex: 1 1 40%; padding: 14px 8px; }
+}
+
+/* Phones held sideways: short screens */
+@media (max-height: 500px) {
+  .panel { padding: 14px 18px; top: 50%; }
+  h1 { font-size: 30px; }
+  .tag { margin: 2px 0 10px; font-size: 14px; }
+  .cards { gap: 10px; }
+  .card { padding: 12px 14px; gap: 8px; }
+  .card h2 { font-size: 16px; }
+  button, select, input { padding: 8px 12px; }
+  .settings { margin-top: 10px; }
+  #hud { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+  .modal { padding: 16px 18px 10px; }
+  .pulse-ring { width: 52px; height: 52px; font-size: 26px; }
+  .code { font-size: 28px; margin: 8px auto 2px; }
+  #versus { gap: 10px; }
+  .player-card { padding: 14px 12px; }
+  .avatar { width: 54px; height: 54px; font-size: 30px; margin-bottom: 8px; }
+  .countdown { font-size: 36px; min-height: 46px; }
+}

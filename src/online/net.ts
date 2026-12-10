@@ -1,6 +1,7 @@
 import Peer, { DataConnection } from 'peerjs';
 
 export type NetMsg =
+  | { t: 'hello'; name: string }
   | { t: 'move'; from: string; to: string; promotion?: string }
   | { t: 'resign' }
   | { t: 'rematch' };
